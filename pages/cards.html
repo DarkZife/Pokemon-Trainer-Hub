@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Browse Pokémon trading cards, search by name, and explore cards from your favorite sets.">
+    <meta name="theme-color" content="#bd202b">
+    <title>Card Library | Pokémon Trainer Hub</title>
+    <link rel="stylesheet" href="/src/css/styles.css">
+    <link rel="stylesheet" href="/src/css/cards.css">
+    <script type="module" src="/src/scripts/pages/cards.js"></script>
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div id="site-header" data-page="cards"></div>
+    <main id="main" class="container card-library">
+        <header class="library-heading">
+            <p class="eyebrow">THE ART OF COLLECTING</p>
+            <h1>Card Library</h1>
+            <p>Find a familiar favorite. Discover a new illustration. Explore the cards behind the adventure.</p>
+        </header>
+
+        <form id="card-search" class="card-filters" role="search">
+            <label for="card-query">Card name
+                <input id="card-query" type="search" placeholder="Try Pikachu or Charizard" maxlength="100">
+            </label>
+            <label for="card-set">Card set
+                <select id="card-set" disabled><option value="">All sets</option></select>
+            </label>
+            <button class="card-action" type="submit">Search</button>
+            <button class="card-action secondary" type="reset">Clear</button>
+        </form>
+        <p id="set-status" role="status"></p>
+        <button id="retry-sets" class="card-action secondary" type="button" hidden>Retry sets</button>
+        <p id="cards-status" role="status"></p>
+        <button id="retry-cards" class="card-action" type="button" hidden>Try again</button>
+        <ul id="card-grid" class="trading-card-grid" aria-label="Trading cards"></ul>
+        <nav class="card-pagination" aria-label="Card results pages">
+            <button id="cards-previous" class="card-action secondary" type="button" disabled>← Previous</button>
+            <span id="cards-page">Page 1</span>
+            <button id="cards-next" class="card-action secondary" type="button" disabled>Next →</button>
+        </nav>
+        <noscript><p>Enable JavaScript to load trading cards.</p></noscript>
+    </main>
+
+    <dialog id="card-dialog" aria-labelledby="card-dialog-title">
+        <form method="dialog" class="card-dialog-top">
+            <button class="card-action secondary" aria-label="Close card details">Close ×</button>
+        </form>
+        <h2 id="card-dialog-title">Card details</h2>
+        <p id="card-detail-status" role="status"></p>
+        <div id="card-detail-content"></div>
+        <button id="retry-card-detail" class="card-action" type="button" hidden>Try again</button>
+    </dialog>
+    <div id="site-footer"></div>
+</body>
+</html>

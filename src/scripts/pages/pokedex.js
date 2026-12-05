@@ -1,236 +1,289 @@
 import "../main.js";
-import {
-  getGeneration,
-  getPokemon,
-} from "../api/poke-api.js";
+import { getRegions } from "../utils/pokemon-data.js";
+import { createPokemonCard, watchArtwork, stopWatchingArtwork } from "../components/pokemon-card.js";
+import { initializePokedexSearch } from "../components/pokedex-search.js";
+import { initializePokemonDetails } from "./pokemon-details.js";
 
-// Page elements and batch settings
+// Page controls and the regions currently on screen
+const picker = document.querySelector("#region-picker");
+const browser = document.querySelector("#region-browser");
 const regionsContainer = document.querySelector("#pokedex-regions");
 const status = document.querySelector("#pokedex-status");
-const BATCH_SIZE = 24;
-const GENERATION_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+const intro = document.querySelector("#pokedex-intro");
+const previousButton = document.querySelector("#previous-region");
+const nextButton = document.querySelector("#next-region");
+const regionsButton = document.querySelector("#show-regions");
+const retryButton = document.querySelector("#retry-regions");
 
-// Format names for the cards
-function formatName(name) {
-  return name
-    .split("-")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
+let regionList = [];
+let firstRegion = 0;
+let lastRegion = 0;
+
+// Keep restoring the scroll position from triggering another region load.
+const search = initializePokedexSearch(selectRegion, () => {
+
+  lastScrollY = window.scrollY;
+
+});
+
+// Return to the region and card for the Pokémon currently open in details.
+const details = initializePokemonDetails(pokemonId => {
+
+  const region = regionList.find(entry => entry.species.some(pokemon => pokemon.id === pokemonId));
+
+  if (!region) return false;
+
+  selectRegion(region.id, pokemonId);
+  regionsContainer.querySelector(`[data-details-id="${pokemonId}"]`)?.focus({ preventScroll: true });
+
+  lastScrollY = window.scrollY;
+  return true;
+
+});
+
+// Open details when a Pokémon card is clicked or activated with the keyboard.
+document.querySelector(".pokedex-screen").addEventListener("click", event => {
+
+  const button = event.target.closest("button[data-details-id]");
+
+  if (!button) return;
+
+  button.focus({ preventScroll: true });
+  details.open(Number(button.dataset.detailsId));
+
+});
+
+// Build the heading, count, and full card grid for one region.
+function createRegionSection(region) {
+
+  const section = document.createElement("section");
+  section.className = "pokedex-region";
+  section.id = `region-${region.id}`;
+  section.setAttribute("aria-labelledby", `heading-${region.id}`);
+
+  const heading = document.createElement("div");
+  heading.className = "region-heading";
+
+  const title = document.createElement("h2");
+  title.id = `heading-${region.id}`;
+  title.tabIndex = -1;
+  title.textContent = region.name;
+
+  const count = document.createElement("p");
+  count.className = "region-count";
+  count.textContent = `${region.species.length} Pokémon`;
+  heading.append(title, count);
+
+  const grid = document.createElement("ul");
+  grid.className = "pokemon-grid";
+  grid.append(...region.species.map(createPokemonCard));
+  section.append(heading, grid);
+
+  return section;
+
 }
 
-// Build the image, number, and name for each card
-function createPokemonCard(pokemon) {
-  const card = document.createElement("li");
-  card.className = "pokemon-card";
+// Opening screen: one stacked box for each generation's main region.
+function renderPicker() {
 
-  const imageUrl =
-    pokemon.sprites.other?.["official-artwork"]?.front_default
-    || pokemon.sprites.front_default;
+  picker.replaceChildren();
 
-  if (imageUrl) {
-    const image = document.createElement("img");
-    image.src = imageUrl;
-    image.alt = "";
-    image.width = 120;
-    image.height = 120;
-    image.loading = "lazy";
+  for (const region of regionList) {
 
-    image.addEventListener("error", () => {
-      image.hidden = true;
-    });
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "region-choice";
+    button.dataset.region = region.id;
 
-    card.append(image);
+    const title = document.createElement("span");
+    title.className = "region-choice-name";
+    title.textContent = region.name;
+
+    const range = document.createElement("span");
+    range.className = "region-choice-range";
+    range.textContent = `Generation ${region.id} · #${String(region.species[0].id).padStart(4, "0")}–#${String(region.species.at(-1).id).padStart(4, "0")}`;
+
+    const count = document.createElement("span");
+    count.className = "region-count";
+    count.textContent = `${region.species.length} Pokémon`;
+    button.append(title, range, count);
+
+    // Open this region when its box is clicked.
+    button.addEventListener("click", () => selectRegion(region.id));
+    picker.append(button);
+
   }
 
-  const number = document.createElement("p");
-  number.className = "pokemon-number";
-  number.textContent = `#${String(pokemon.id).padStart(4, "0")}`;
-
-  const name = document.createElement("h3");
-  name.className = "pokemon-name";
-  name.textContent = formatName(pokemon.name);
-
-  card.append(number, name);
-
-  return card;
 }
 
-// Load another batch and update the count or show a retry message
-async function loadNextBatch(regionState) {
+// Show which regions can be added above and below the current grid.
+function updateBoundaries() {
 
-    if(regionState.isLoading || regionState.nextIndex >= regionState.species.length) {
-        return;
-    }
+  for (const [button, direction, index] of [
+    [previousButton, "previous", firstRegion - 1],
+    [nextButton, "next", lastRegion + 1],
+  ]) {
 
-    regionState.isLoading = true;
-    regionState.loadingMessage.textContent = "Loading more Pokémon";
-    regionState.retryButton.hidden = true;
+    const region = regionList[index];
+    button.hidden = !region;
 
-    try{
+    if (region) button.textContent = `Show ${direction} region: ${region.name}`;
 
-        const firstBatch = regionState.species.slice(
-            regionState.nextIndex,
-            regionState.nextIndex + BATCH_SIZE
-        );
-
-        
-        const pokemonList = await Promise.all(
-        firstBatch.map((entry) => getPokemon(entry.id))
-        );
-
-        for (const pokemon of pokemonList) {
-        regionState.grid.append(createPokemonCard(pokemon));
-        }
-
-        regionState.nextIndex += firstBatch.length;
-        regionState.count.textContent =
-          `${regionState.nextIndex} of ${regionState.species.length} displayed`;
-
-        regionState.loadingMessage.textContent = "";
-
-    }catch (error){
-
-        regionState.loadingMessage.textContent = "Could not load Pokémon. Select Try again to retry.";
-        regionState.retryButton.hidden = false;
-
-        throw error;
-
-    } finally {
-        regionState.isLoading = false;
-    }
+  }
 
 }
 
-// Set up each region from the generation data
-async function loadRegion(generationId) {
-  status.textContent = `Loading generation ${generationId} Pokémon…`;
+// Return to the stacked region choices.
+function showRegions() {
+
+  stopWatchingArtwork();
+  browser.hidden = true;
+  picker.hidden = false;
+  regionsButton.hidden = true;
+  status.textContent = "";
+  intro.textContent = "Choose a region to start exploring.";
+
+  const selected = picker.querySelector(`[data-region="${regionList[firstRegion]?.id}"]`);
+  selected?.focus({ preventScroll: true });
+  picker.scrollIntoView({ behavior: "instant", block: "start" });
+  lastScrollY = window.scrollY;
+
+}
+
+// Open the selected region, or jump to a Pokémon from search.
+function selectRegion(id, pokemonId = null) {
+
+  if (search.isOpen()) search.close();
+
+  // Find the selected region in the region list.
+  const index = regionList.findIndex(region => region.id === id);
+
+  if (index < 0) return;
+  stopWatchingArtwork();
+
+  const region = regionList[index];
+  firstRegion = index;
+  lastRegion = index;
+  picker.hidden = true;
+  browser.hidden = false;
+  regionsButton.hidden = false;
+  intro.textContent = "Scroll up or down to explore neighboring regions.";
+
+  const section = createRegionSection(region);
+  regionsContainer.replaceChildren(section);
+  updateBoundaries();
+  status.textContent = `${region.name} · ${region.species.length} Pokémon`;
+
+  const target = document.getElementById(pokemonId ? `pokemon-${pokemonId}` : `heading-${id}`);
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ behavior: "instant", block: "start" });
+  lastScrollY = window.scrollY;
+  watchArtwork(section);
+
+}
+
+// Insert neighboring grids immediately; preserve the current position when adding above.
+function loadNeighbor(direction) {
+
+  if (search.isOpen() || browser.hidden || !regionsContainer.children.length) return;
+
+  const index = direction === "previous" ? firstRegion - 1 : lastRegion + 1;
+  const region = regionList[index];
+
+  if (!region) return;
+
+  const section = createRegionSection(region);
+  const anchor = regionsContainer.firstElementChild;
+  const previousTop = anchor.getBoundingClientRect().top;
+
+  if (direction === "previous") {
+
+    regionsContainer.prepend(section);
+    firstRegion = index;
+
+  } else {
+
+    regionsContainer.append(section);
+    lastRegion = index;
+
+  }
+  updateBoundaries();
+  status.textContent = `${region.name} · ${region.species.length} Pokémon`;
+
+  if (direction === "previous") {
+
+    window.scrollBy({ top: anchor.getBoundingClientRect().top - previousTop, behavior: "instant" });
+
+  }
+  lastScrollY = window.scrollY;
+  watchArtwork(section);
+
+}
+
+// Add the neighboring region when scrolling near either end of the grid.
+let lastScrollY = window.scrollY;
+let scrollScheduled = false;
+
+// Check for another region when the page scrolls.
+window.addEventListener("scroll", () => {
+
+  if (scrollScheduled) return;
+  scrollScheduled = true;
+
+  // Check the scroll position once per frame.
+  requestAnimationFrame(() => {
+
+    scrollScheduled = false;
+    const currentY = window.scrollY;
+    const direction = currentY < lastScrollY ? "previous" : "next";
+    const moved = currentY !== lastScrollY;
+    lastScrollY = currentY;
+
+    if (!moved || browser.hidden || search.isOpen()) return;
+
+    const button = direction === "previous" ? previousButton : nextButton;
+    const bounds = button.getBoundingClientRect();
+
+    if (!button.hidden && bounds.top < window.innerHeight + 600 && bounds.bottom > -600) {
+
+      loadNeighbor(direction);
+
+    }
+
+  });
+
+}, { passive: true });
+
+// Add the previous region above the current grid.
+previousButton.addEventListener("click", () => loadNeighbor("previous"));
+
+// Add the next region below the current grid.
+nextButton.addEventListener("click", () => loadNeighbor("next"));
+regionsButton.addEventListener("click", showRegions);
+retryButton.addEventListener("click", loadRegionIndex);
+
+// Load the region choices and give search its list of Pokémon.
+async function loadRegionIndex() {
+
+  retryButton.hidden = true;
+  status.textContent = "Loading regions…";
 
   try {
-    const generation = await getGeneration(generationId);
-    const regionName = generation.main_region.name;
-    status.textContent = `Loading ${formatName(regionName)} Pokémon…`;
 
-    const species = generation.pokemon_species.map((entry) => {
-      const urlParts = entry.url.split("/").filter(Boolean);
+    regionList = await getRegions();
+    details.setSpecies(regionList.flatMap(region => region.species));
+    search.setRegions(regionList);
+    renderPicker();
+    status.textContent = "";
 
-      return {
-        name: entry.name,
-        id: Number(urlParts.at(-1)),
-      };
-    });
-
-    species.sort((a, b) => a.id - b.id);
-
-    const section = document.createElement("section");
-    section.className = "pokedex-region";
-    section.id = `region-${regionName}`;
-    section.setAttribute("aria-labelledby", `heading-${regionName}`);
-
-    const heading = document.createElement("div");
-    heading.className = "region-heading";
-
-    const title = document.createElement("h2");
-    title.id = `heading-${regionName}`;
-    title.textContent = formatName(regionName);
-
-    const count = document.createElement("p");
-    count.className = "region-count";
-    count.textContent = `0 of ${species.length} displayed`;
-
-    heading.append(title, count);
-
-    const grid = document.createElement("ul");
-    grid.className = "pokemon-grid";
-    
-    // Scroll marker, loading message, and retry button
-    const sentinel = document.createElement("div");
-    sentinel.className = "scroll-sentinel";
-    sentinel.setAttribute("aria-hidden", "true");
-
-    const loadingMessage = document.createElement("p");
-    loadingMessage.className = "region-status";
-    loadingMessage.setAttribute("role", "status");
-    loadingMessage.textContent = "";
-
-    const retryButton = document.createElement("button");
-    retryButton.type = "button";
-    retryButton.className = "retry-button";
-    retryButton.textContent = "Try again";
-    retryButton.hidden = true;
-
-    // Save the progress and page elements for this region
-    const regionState = {
-      species,
-      nextIndex: 0,
-      isLoading: false,
-      grid,
-      loadingMessage,
-      retryButton,
-      count,
-      sentinel,
-    };
-
-    section.append(heading, grid, loadingMessage, retryButton, sentinel);
-    regionsContainer.append(section);
-
-    // Handle loading and retries, then resume scrolling after success
-    async function requestNextBatch() {
-      if (regionState.isLoading || regionState.nextIndex >= species.length) {
-        return;
-      }
-
-      observer.unobserve(sentinel);
-
-      try {
-        await loadNextBatch(regionState);
-
-        if (regionState.nextIndex < species.length) {
-          observer.observe(sentinel);
-        }
-      } catch (error) {
-        console.error("Batch loading failed:", error);
-      }
-    }
-
-    // Load more when the bottom of the cards gets close to the screen
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            requestNextBatch();
-          }
-        }
-      },
-      {
-        rootMargin: "0px 0px 200px 0px",
-      }
-    );
-
-    // Connect the retry button before loading the first batch
-    retryButton.addEventListener("click", requestNextBatch);
-
-    await requestNextBatch();
-
-    return true;
   } catch (error) {
-    console.error(`Generation ${generationId} loading failed:`, error);
-    return false;
-  }
-}
 
-// Load the first batch for each region in order; scrolling loads the rest
-async function loadPokedex() {
-  regionsContainer.replaceChildren();
-  const failedGenerations = [];
+    status.textContent = "Could not load the region list. Please try again.";
+    retryButton.hidden = false;
+    console.error("Region index failed:", error);
 
-  for (const generationId of GENERATION_IDS) {
-    const loaded = await loadRegion(generationId);
-    if (!loaded) failedGenerations.push(generationId);
   }
 
-  status.textContent = failedGenerations.length
-    ? `Could not load generations ${failedGenerations.join(", ")}. Please refresh to try again.`
-    : "";
 }
 
-loadPokedex();
+loadRegionIndex();

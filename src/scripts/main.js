@@ -7,19 +7,27 @@ const headerContainer = document.querySelector("#site-header");
 const footerContainer = document.querySelector("#site-footer");
 
 if (headerContainer) {
+
   const currentPage = headerContainer.dataset.page;
   headerContainer.innerHTML = headerHtml;
 
   // Highlight the current page in the navigation
   for (const link of headerContainer.querySelectorAll("a[data-page]")) {
+
     if (link.dataset.page === currentPage) {
+
       link.setAttribute("aria-current", "page");
+
     }
+
   }
+
 }
 
 if (footerContainer) {
+
   footerContainer.innerHTML = footerHtml;
+
 }
 
 // Start the mobile menu after the header loads

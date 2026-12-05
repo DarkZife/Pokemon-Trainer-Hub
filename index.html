@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Your Pokémon journey starts here. Meet the Kanto starters and discover what's coming to Pokémon Trainer Hub: a Pokédex, trading cards, and your personal collection.">
+    <meta name="description" content="Meet the Kanto starters, explore the Pokédex, and browse Pokémon trading cards at Pokémon Trainer Hub.">
     <meta name="theme-color" content="#bd202b">
     <title>Pokémon Trainer Hub | Start Your Journey</title>
     <link rel="stylesheet" href="/src/css/styles.css">
@@ -21,7 +21,7 @@
                 <a class="button" href="#starters">Meet your first partner</a>
                 <p class="hero-note">Explore. Discover. Build your collection.</p>
             </div>
-            <!-- Hero images from PokéAPI -->
+            <!-- Decorative artwork is filled in by home.js after the API loads. -->
             <div class="hero-art" aria-hidden="true">
                 <div class="hero-orbit" aria-hidden="true"></div>
                 <span class="art-label">THE ORIGINAL ADVENTURE</span>
@@ -47,7 +47,7 @@
                         <p>Enable JavaScript to load Pokémon images and explore the starters.</p>
                     </noscript>
                 </div>
-                <!-- Selected starter and its details -->
+                <!-- Keep the layout static; JavaScript supplies the selected Pokémon. -->
                 <article class="partner-card" aria-labelledby="partner-name" aria-live="polite" aria-atomic="true" hidden>
                     <div class="partner-art">
                         <span id="partner-number"></span>
@@ -78,22 +78,22 @@
                     <p class="eyebrow">YOUR NEXT CHAPTER</p>
                     <h2 id="explore-title">One hub. More ways to explore.</h2>
                 </div>
-                <p>We’re just getting started.<br>Here’s what’s on the way.</p>
+                <p>Explore Pokémon and trading cards.<br>Your collection is coming next.</p>
             </div>
             <div class="feature-grid">
                 <article class="feature-card">
                     <span class="feature-symbol" aria-hidden="true">◎</span>
-                    <span class="status">Coming soon</span>
+                    <span class="status">Explore now</span>
                     <h3>Know your Pokémon</h3>
                     <p>Explore the Pokédex, discover types and abilities, and find your next favorite.</p>
-                    <span class="feature-label">POKÉDEX</span>
+                    <a class="feature-label" href="/pages/pokedex.html">OPEN POKÉDEX →</a>
                 </article>
                 <article class="feature-card">
                     <span class="feature-symbol" aria-hidden="true">▤</span>
-                    <span class="status">Coming soon</span>
+                    <span class="status">Explore now</span>
                     <h3>Find your next card</h3>
                     <p>Browse trading cards and take a closer look at the artwork, sets, and details.</p>
-                    <span class="feature-label">TRADING CARDS</span>
+                    <a class="feature-label" href="/pages/cards.html">BROWSE CARDS →</a>
                 </article>
                 <article class="feature-card">
                     <span class="feature-symbol" aria-hidden="true">◇</span>

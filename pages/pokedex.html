@@ -35,13 +35,104 @@
                 <header class="pokedex-heading">
                     <p class="pokedex-label">POKÉMON DATABASE</p>
                     <h1>Pokédex</h1>
-                    <p>Explore every region. Discover every Pokémon.</p>
+                    <button id="close-details" class="dex-button" type="button" hidden>
+                        ← Back to Pokédex
+                    </button>
+                    <p id="pokedex-intro">Choose a region to start exploring.</p>
                 </header>
 
                 <p id="pokedex-status" role="status"></p>
 
-                <!-- Region sections are added by pokedex.js -->
-                <div id="pokedex-regions"></div>
+                <button id="retry-regions" class="dex-button" type="button" hidden>Try again</button>
+                <!-- Choose a region, then browse its neighboring generations. -->
+                <div id="region-picker" aria-label="Choose a region"></div>
+                <div id="region-browser" hidden>
+                    <button id="previous-region" class="region-boundary" type="button" hidden></button>
+                    <div id="pokedex-regions"></div>
+                    <button id="next-region" class="region-boundary" type="button" hidden></button>
+                </div>
+
+                <!-- Search results use the main screen instead of a popup. -->
+                <section id="search-view" aria-label="Matching Pokémon" hidden>
+                    <p id="search-status" role="status"></p>
+                    <ul id="search-results" class="pokemon-grid"></ul>
+                </section>
+
+                <!-- Show the selected Pokémon inside the Pokédex screen. -->
+                <section
+                    id="pokemon-details"
+                    aria-labelledby="pokemon-details-title"
+                    hidden
+                >
+                    <p id="details-status" role="status"></p>
+
+                    <nav class="details-navigation" aria-label="Browse Pokémon">
+                        <button id="previous-pokemon" class="dex-button" type="button" disabled aria-label="Previous Pokémon">← Previous</button>
+                        <button id="next-pokemon" class="dex-button" type="button" disabled aria-label="Next Pokémon">Next →</button>
+                    </nav>
+
+                    <div class="details-summary">
+                        <div id="details-artwork"></div>
+
+                        <h2 id="pokemon-details-title" tabindex="-1">
+                            Pokémon details
+                        </h2>
+
+                        <div id="details-variants" hidden>
+                            <button
+                                id="show-normal"
+                                class="dex-button"
+                                type="button"
+                                aria-pressed="true"
+                            >
+                                Normal
+                            </button>
+
+                            <button
+                                id="show-shiny"
+                                class="dex-button"
+                                type="button"
+                                aria-pressed="false"
+                            >
+                                Shiny
+                            </button>
+
+                        </div>
+
+
+                        <div id="details-types" class="type-list" aria-label="Pokémon types"></div>
+                    </div>
+
+                    <div id="details-content"></div>
+                </section>
+
+                <div class="dex-controls">
+                    <button id="open-search" class="dex-button search-toggle" type="button" aria-expanded="false" aria-controls="pokemon-search" aria-label="Search Pokémon" disabled><span aria-hidden="true">🔍</span></button>
+                    <button id="show-regions" class="dex-button" type="button" hidden>Regions</button>
+                </div>
+
+                <div id="pokemon-search" hidden>
+                    <form id="pokemon-search-form" class="search-bar" role="search">
+                        <span aria-hidden="true">🔍</span>
+
+                        <input
+                            id="pokemon-query"
+                            type="search"
+                            aria-label="Pokémon name or National Pokédex number"
+                            placeholder="Search Pokémon"
+                            autocomplete="off"
+                        >
+
+                        <button
+                            id="close-search"
+                            class="search-close"
+                            type="button"
+                            aria-label="Close search"
+                        >
+                            <span aria-hidden="true">×</span>
+                        </button>
+                    </form>
+                </div>
 
                 <noscript>
                     <p>Enable JavaScript to load the Pokédex.</p>
