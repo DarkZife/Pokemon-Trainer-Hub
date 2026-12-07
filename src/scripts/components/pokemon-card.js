@@ -1,4 +1,7 @@
 import { fetchPokemon, formatName } from "../utils/pokemon-data.js";
+import { prefersShiny } from "../utils/storage.js";
+
+const artworkRequests = new WeakMap();
 
 // Names and numbers are already in the region index. Artwork fills in separately.
 const artworkObserver = new IntersectionObserver(entries => {
@@ -19,13 +22,17 @@ const artworkObserver = new IntersectionObserver(entries => {
 // Get the artwork for a visible card and show a retry button if it fails.
 async function loadArtwork(artwork) {
 
+  const request = {};
+  artworkRequests.set(artwork, request);
+  const isCurrent = () => artwork.isConnected && artworkRequests.get(artwork) === request;
+
   artwork.setAttribute("aria-busy", "true");
   artwork.textContent = "Loading image…";
 
   // Show a button to try loading this card image again.
   const showRetry = () => {
 
-    if (!artwork.isConnected) return;
+    if (!isCurrent()) return;
     artwork.setAttribute("aria-busy", "false");
 
     const retry = document.createElement("button");
@@ -44,10 +51,13 @@ async function loadArtwork(artwork) {
 
     const pokemon = await fetchPokemon(Number(artwork.dataset.id));
 
-    if (!artwork.isConnected) return;
+    if (!isCurrent()) return;
 
-    const url = pokemon.sprites.other?.["official-artwork"]?.front_default
-      || pokemon.sprites.front_default;
+    const sprites = pokemon.sprites;
+    const official = sprites.other?.["official-artwork"];
+    const shinyUrl = official?.front_shiny || sprites.front_shiny;
+    const useShiny = prefersShiny() && Boolean(shinyUrl);
+    const url = (useShiny && shinyUrl) || official?.front_default || sprites.front_default;
 
     if (!url) {
 
@@ -59,7 +69,7 @@ async function loadArtwork(artwork) {
     }
 
     const image = document.createElement("img");
-    image.alt = "";
+    image.alt = `${useShiny ? "Shiny" : "Normal"} ${artwork.dataset.name}`;
     image.width = 120;
     image.height = 120;
     image.decoding = "async";
@@ -67,7 +77,7 @@ async function loadArtwork(artwork) {
     // Show the image once it finishes loading.
     image.addEventListener("load", () => {
 
-      if (!artwork.isConnected) return;
+      if (!isCurrent()) return;
       artwork.replaceChildren(image);
       artwork.setAttribute("aria-busy", "false");
 
@@ -137,4 +147,11 @@ export function stopWatchingArtwork() {
 
   artworkObserver.disconnect();
 
+}
+
+// Refresh loaded artwork and keep off-screen cards lazy-loaded.
+export function refreshArtwork() {
+  for (const artwork of document.querySelectorAll(".pokemon-artwork")) {
+    if (artworkRequests.has(artwork)) loadArtwork(artwork);
+  }
 }

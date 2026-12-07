@@ -40,6 +40,14 @@
             <span id="cards-page">Page 1</span>
             <button id="cards-next" class="card-action secondary" type="button" disabled>Next →</button>
         </nav>
+        <section class="recent-cards" aria-labelledby="recent-cards-title">
+            <div class="recent-cards-heading">
+                <h2 id="recent-cards-title">Recently Viewed</h2>
+                <button id="clear-recent-cards" class="card-action secondary" type="button" disabled>Clear history</button>
+            </div>
+            <p id="recent-cards-status" role="status">Open a card to start your recently viewed history.</p>
+            <ul id="recent-card-grid" class="trading-card-grid" aria-label="Recently viewed cards"></ul>
+        </section>
         <noscript><p>Enable JavaScript to load trading cards.</p></noscript>
     </main>
 

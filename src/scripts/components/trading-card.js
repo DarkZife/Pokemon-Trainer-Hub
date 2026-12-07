@@ -1,5 +1,5 @@
 // Create elements with text so API values are never treated as HTML.
-export function cardElement(tag, className = "", text = "") {
+function cardElement(tag, className = "", text = "") {
 
   const node = document.createElement(tag);
   node.className = className;
@@ -9,7 +9,7 @@ export function cardElement(tag, className = "", text = "") {
 }
 
 // Show card artwork, or a readable placeholder when the image is missing.
-export function cardArtwork(card, large = false) {
+function cardArtwork(card, large = false) {
 
   const wrapper = cardElement("div", "trading-card-art");
 

@@ -1,4 +1,5 @@
 import { fetchPokemon, formatName } from "../utils/pokemon-data.js";
+import { prefersShiny } from "../utils/storage.js";
 import { artworkOptions, getDetailsResource } from "../utils/pokemon-details-data.js";
 import { element, actionButton, typeBadge, section, loadSection } from "../components/pokemon-details-ui.js";
 import { renderMeasurements, renderDescription, renderEvolution } from "../components/pokemon-details-info.js";
@@ -200,7 +201,7 @@ export function initializePokemonDetails(onRestore) {
     variants.hidden = true;
     currentPokemon = null;
     options = null;
-    shiny = false;
+    shiny = prefersShiny();
 
     title.textContent = `Pokémon #${String(id).padStart(4, "0")}`;
 
@@ -328,6 +329,6 @@ export function initializePokemonDetails(onRestore) {
 
   });
 
-  return { open: openDetails, close: closeDetails, setSpecies, isOpen: () => !details.hidden };
+  return { open: openDetails, setSpecies };
 
 }

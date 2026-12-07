@@ -1,6 +1,27 @@
 import "../main.js";
 import { getCard, getCards, getSet, getSets } from "../api/tcgdex-api.js";
 import { tradingCard, cardDetails } from "../components/trading-card.js";
+import { readRecentCards, rememberCard, clearRecentCards } from "../utils/recent-cards.js";
+
+const recentGrid = document.querySelector("#recent-card-grid");
+const recentStatus = document.querySelector("#recent-cards-status");
+const clearHistory = document.querySelector("#clear-recent-cards");
+let recentCards = readRecentCards();
+
+function renderRecentCards(message) {
+  recentGrid.replaceChildren(...recentCards.map(card => tradingCard(card, openCard)));
+  clearHistory.disabled = recentCards.length === 0;
+  recentStatus.textContent = message || (recentCards.length
+    ? "Your last six viewed cards, newest first."
+    : "Open a card to start your recently viewed history.");
+}
+
+clearHistory.addEventListener("click", () => {
+  const cleared = clearRecentCards();
+  recentCards = [];
+  renderRecentCards(cleared ? "Recently viewed history cleared." : "History cleared for this visit; browser storage is unavailable.");
+});
+renderRecentCards();
 
 const form = document.querySelector("#card-search");
 const query = document.querySelector("#card-query");
@@ -46,8 +67,9 @@ async function loadSets() {
     setSelect.disabled = false;
     setStatus.textContent = "Only sets with card images are listed.";
 
-  } catch {
+  } catch (error) {
 
+    console.error("Card set loading failed:", error);
     setStatus.textContent = "Could not load sets. You can still search all cards.";
     setRetry.hidden = false;
 
@@ -104,6 +126,7 @@ async function loadCards() {
   } catch (error) {
 
     if (controller !== request || error.name === "AbortError") return;
+    console.error("Card search failed:", error);
     status.textContent = "Could not load cards. Please try again.";
     retry.hidden = false;
 
@@ -145,12 +168,17 @@ async function openCard(card) {
     const data = await getCard(card.id);
     if (request !== detailRequest || !dialog.open) return;
     // Keep the list image if the full card response does not include one.
-    detailContent.append(cardDetails({ ...data, image: data.image || card.image }));
+    const fullCard = { ...data, image: data.image || card.image };
+    detailContent.append(cardDetails(fullCard));
+    const remembered = rememberCard(recentCards, fullCard);
+    recentCards = remembered.cards;
+    renderRecentCards(remembered.saved ? "" : "Recently viewed cards are available for this visit; browser storage is unavailable.");
     detailStatus.textContent = "";
 
-  } catch {
+  } catch (error) {
 
     if (request !== detailRequest || !dialog.open) return;
+    console.error("Card detail loading failed:", error);
     detailStatus.textContent = "Could not load this card's details.";
     detailRetry.hidden = false;
 

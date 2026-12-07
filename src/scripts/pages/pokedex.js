@@ -1,6 +1,7 @@
 import "../main.js";
 import { getRegions } from "../utils/pokemon-data.js";
-import { createPokemonCard, watchArtwork, stopWatchingArtwork } from "../components/pokemon-card.js";
+import { createPokemonCard, watchArtwork, stopWatchingArtwork, refreshArtwork } from "../components/pokemon-card.js";
+import { prefersShiny, saveArtworkPreference } from "../utils/storage.js";
 import { initializePokedexSearch } from "../components/pokedex-search.js";
 import { initializePokemonDetails } from "./pokemon-details.js";
 
@@ -14,6 +15,24 @@ const previousButton = document.querySelector("#previous-region");
 const nextButton = document.querySelector("#next-region");
 const regionsButton = document.querySelector("#show-regions");
 const retryButton = document.querySelector("#retry-regions");
+const shinyButton = document.querySelector("#toggle-shiny");
+
+function updateArtworkToggle() {
+  const shiny = prefersShiny();
+  shinyButton.textContent = shiny ? "Shiny" : "Normal";
+  shinyButton.setAttribute("aria-pressed", String(shiny));
+  shinyButton.title = `Switch to ${shiny ? "normal" : "shiny"} artwork`;
+}
+
+updateArtworkToggle();
+shinyButton.addEventListener("click", () => {
+  const saved = saveArtworkPreference(!prefersShiny());
+  updateArtworkToggle();
+  refreshArtwork();
+  status.textContent = saved
+    ? `${prefersShiny() ? "Shiny" : "Normal"} artwork preference saved.`
+    : "Artwork changed for this visit. Browser storage is unavailable.";
+});
 
 let regionList = [];
 let firstRegion = 0;
